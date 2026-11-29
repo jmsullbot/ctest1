@@ -835,7 +835,26 @@ or job-submission changes.
         excess for every row, against Acent/Asat/Bcent/Bsat (Spearman).
       - Both were tested on synthetic inputs: planted A1 = 0.20 (centrals, x)
         was recovered, and so was a Bcent² scaling (ρ = 0.996 with |Bcent|).
-      - User runs pending.
+      - spike_scan.py has not been run by the user yet.
+      - **Fix verified on a real box (2026-11-29): ph001, row 1003.** The user
+        ran `--array=1` with the fixed env, then slab_profile.py on the old and
+        the new catalog.
+        - Old: A1 = 0.1857 along x (86.6σ); y and z at noise. The folded
+          density is not a sinusoid: +53 % in the 3.5 Mpc/h bin on each side
+          of a slab boundary, +8 to +10 % in the next bin, and −10 % across
+          the interior. Hence the harmonics at 68, 102 and 136 k_f.
+        - The sign: Bcent > 0 raises logM_cut where fenv is high. Boundary
+          halos had Menv too low, so they got low fenv and more galaxies.
+        - The satellites carried it too (A1 = 0.165) although Bsat = −0.04:
+          `n_sat_LRG_modified` takes the same `logM_cut + Ac·δc + Bc·fenv`.
+        - New: A1 = 0.0027 along x (1.3σ, noise 0.0021), every folded bin
+          within ±0.011; centrals 1.0σ, satellites 1.6σ.
+        - N_gal 869336 → 869685 (+0.04 %), centrals 93.7 % in both. Only
+          where the galaxies sit changed.
+        - Subsamples of one base box with the fixed code: 28 GB, so about
+          700 GB for 25 boxes.
+        - The run time of the new prepare_sim on a base box was not reported;
+          the task fit in its 3 h.
     - phase_perr.py now finds such bins itself (> 8σ of the mean and > 3 %
       above the median of ±4 neighbours). It leaves them out of every fit,
       mean and window, marks them ▼, and adds a `_spikes` figure (`--mask
