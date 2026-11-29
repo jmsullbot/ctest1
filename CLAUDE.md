@@ -691,6 +691,29 @@ or job-submission changes.
         still has the bug. The fix needs an install from GitHub main.
       - Test for the fix: `hasattr(abacusnbody.hod.prepare_sim,
         'load_env_halos')`.
+      - **Not a regression: every release from v1.0.0 has it** (traced in the
+        git history on 2026-11-29, after the user asked).
+        - v0.4.0 (2021-02-03), the first AbacusHOD in abacusutils, used a
+          smoothed density grid summed over ALL slabs (`get_smo_density`,
+          `density_field.h5`) and read it off at each halo. That had no
+          slab-edge effect.
+        - b3dc073 / 87f4fec (2021-03-29, "new environment definition")
+          replaced it with the halo mass within 5 Mpc/h, from a tree built
+          from the halos of the slab being processed. This is the definition
+          of the AbacusHOD paper (2110.11412).
+        - v1.0.0 (2021-06-02) to v1.2.0: that tree was not periodic at all, so
+          the box faces in y and z were affected as well.
+        - 9980a02 (2022-01-28, in v1.3.0): periodic, with the comment
+          "periodicity exists only in y and z directions". x was left.
+        - 31dd6c4 (2023-05-30, in v2.0.0): radius 5 → 10 Mpc/h, so the
+          affected layer went from 17 % to 34 % of a base box.
+        - v2.1.2 (2025-10-13) is still per slab. No tag contains a9b42ac as
+          of 2026-11-29.
+        - fenv enters for LRG, ELG and QSO alike: Bc in logM_cut (centrals AND
+          satellites), Bs in M1. Acent/Asat use concentration ranks and are
+          not affected. Light cones take a separate branch (one catalog, no
+          slabs). A box stored in a single halo_info file is periodic in x
+          too from v1.3.0 on.
       - With the fixed version prepare_sim must be rerun: abacus_hod raises
         FileNotFoundError without the env sidecars. Then regenerate catalogs
         and lrgs.py results. The shifted fields depend only on the ICs, so
