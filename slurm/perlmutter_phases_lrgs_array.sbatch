@@ -99,7 +99,6 @@ for s in "$GEN" "$LRGS"; do
     [[ $n == "$NMESH" ]] || { echo "ERROR: $s sets Nmesh = ${n:-?}, but this job expects $NMESH" >&2; exit 2; }
 done
 [[ " $AXES " == *" 2 "* ]] || { echo "ERROR: AXES='$AXES' must include 2 (lrgs.py reads axis 2)" >&2; exit 2; }
-[[ -s $IC ]] || { echo "ERROR: no IC at $IC" >&2; exit 3; }
 for r in $ROWS; do
     c="$PHDIR/catalogs/$(printf '%06d' "$r").npy"
     [[ -s $c ]] || { echo "ERROR: no catalog $c (run slurm/perlmutter_phases_hod_array.sbatch first)" >&2; exit 3; }
@@ -142,6 +141,8 @@ fi
 if fields_in "$FIELDS" && [[ "${FORCE_FIELDS:-0}" != 1 ]]; then
     echo "shifted fields exist in $FIELDS: generator skipped (FORCE_FIELDS=1 redoes them)"
 else
+    # the IC is needed only here: linked or existing fields do not use it
+    [[ -s $IC ]] || { echo "ERROR: the shifted fields have to be generated, but there is no IC at $IC" >&2; exit 3; }
     if [[ -L $FIELDS ]]; then rm "$FIELDS"; fi      # never generate into linked fields
     mkdir -p "$FIELDS"
     echo; echo "=== generator started $(date +%T): python $GEN --ic $IC --out $FIELDS/ --axes $AXES"

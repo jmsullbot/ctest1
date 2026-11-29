@@ -813,6 +813,13 @@ or job-submission changes.
         (default the old root) or `PH000_FIELDS` (AbacusBase). The generator
         runs only if they are missing. DELETE_FIELDS on a link removes the
         link only.
+        - It demanded an IC file even when it only linked fields, so ph000
+          (whose IC is in the user's own layout, with no link under
+          `$PSCRATCH/AbacusSummit/`) would have failed with "no IC". Fixed
+          2026-11-29: the IC is checked only when the generator has to run.
+        - **The user's copy is still the e86aab5 version.** They were told to
+          link ph000's IC from the public tree instead. A later patch for this
+          file must be made against e86aab5.
       - check_phases.sh shows subs = ok / old / part, and fields = ok / link.
       - Tested on fake trees with the stand-in conda and the REAL abacusutils
         main (Corrfunc was a stand-in): fresh run, rerun, old env refused,
