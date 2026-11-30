@@ -134,6 +134,14 @@ or job-submission changes.
     from the repo root). Check that each patch applies to their version.
   - Optionally add a tar holding only the changed files at their paths.
 - Development happens on branch `old_LRG`; push there.
+- **No placeholder lines in command blocks.** On 2026-11-29 the instructions
+  for the lrgs phase job had a line `cd <folder with your patched ...>`. The
+  user submitted from the repo root instead, and all 25 tasks stopped at
+  "my_generate_shifted_fields.py not found" after a queue wait. Give commands
+  that compute the value (e.g. the folder of an earlier run from
+  `sacct -X -o JobName,State,WorkDir`), or ask for it first.
+  - Where the user keeps the patched `my_generate_shifted_fields.py` and
+    `lrgs.py` is still not known here.
 
 ## Centrals / satellites
 
