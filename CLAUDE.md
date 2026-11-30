@@ -859,6 +859,21 @@ or job-submission changes.
       - The test caught a real bug: under `set -e` + pipefail, `find` on the
         not-yet-existing subsample folder killed the task. `count()` now
         returns 0 for a missing folder.
+      - **The 27 rows on ph000 with the fix (asked 2026-11-30).** "The 27
+        runs" are `ROWS_DEFAULT` of pack_hods.sh: 570 1003 2155 2254 2340 2468
+        2993 3128 3332 3568 4259 4597 5339 5371 5477 6155 6336 7377 7547 8924
+        8953 8993 9009 9495 9507 9993 10386.
+        - Done with the phase job as it is: `ROWS="..." sbatch --array=0 -t
+          06:00:00 slurm/perlmutter_phases_hod_array.sbatch`, so the catalogs
+          land in `$PSCRATCH/lrg_hods_phases_envfix/ph000/catalogs/`, next to
+          001003.npy. lrgs.py for them: the phase lrgs job with `--array=0` and
+          the same ROWS.
+        - The job starts one python process per row (the user's generate
+          script only takes `--start/--end`), so every row reloads the 28 GB
+          of subsamples. The time per row on a base box is not measured.
+        - The user's copy of the job does not skip rows that exist, and an
+          empty ROWS falls back to 1003. So the instructions build ROWS from
+          the catalogs still missing and submit only if it is non-empty.
       - **Still to do after the phases:**
         - the 10500-row rerun with the fixed env (prepare_sim on ph000 into
           the new subsample dir, new OUTDIR `$PSCRATCH/lrg_hods_envfix`,
