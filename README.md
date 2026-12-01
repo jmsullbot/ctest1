@@ -506,6 +506,20 @@ sbatch --export=ALL,CONFIG=config/lrg_hod_small_ph3001.yaml,OUTDIR=$PSCRATCH/lrg
        slurm/perlmutter_lrg_hods_small_array.sbatch
 ```
 
+**Rerun with the fixed abacusutils** (see "All 25 base phases" below for the
+bug): one job does prepare_sim and all 10500 rows, into new folders
+(`$PSCRATCH/lrg_hods_envfix/subsamples/`, `$PSCRATCH/lrg_hods_small_envfix/`).
+Resubmitting it continues where it stopped.
+
+```bash
+ls /global/cfs/cdirs/desi/public/cosmosim/AbacusSummit/small/AbacusSummit_small_c000_ph3000/halos/z0.500/halo_info/*.asdf | wc -l
+sbatch slurm/perlmutter_small_envfix.sbatch
+```
+
+The first line says whether the rerun is needed: with a single file the earlier
+code already saw every neighbour, and the earlier small-box catalogs have no
+slab pattern.
+
 Matching a mesh across boxes means keeping the **cell size**, not N:
 N_small = N_base / 4 (576³ ↔ 144³, 1152³ ↔ 288³, 1024³ ↔ 256³).
 

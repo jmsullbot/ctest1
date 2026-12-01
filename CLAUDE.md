@@ -874,6 +874,40 @@ or job-submission changes.
         - The user's copy of the job does not skip rows that exist, and an
           empty ROWS falls back to 1003. So the instructions build ROWS from
           the catalogs still missing and submit only if it is non-empty.
+      - **Small box, 10500 rows, with the fix (asked 2026-12-01; lrgs.py set
+        aside for now).** `slurm/perlmutter_small_envfix.sbatch` is ONE job, not
+        an array: env switch and checks as in the phase job, prepare_sim into
+        `$PSCRATCH/lrg_hods_envfix/subsamples/` (skipped when complete), then all
+        rows in NSHARDS = 4 consecutive pieces into
+        `$PSCRATCH/lrg_hods_small_envfix/`.
+        - It calls generate_lrg_hods.py with `--start/--end` only, with the
+          ranges of `_shard_range`, so it works with every version of the
+          script and names the HDF5 files as the earlier `--shard` run did.
+        - A piece that finishes leaves `.piece_<i>_of_<N>.done`; a resubmission
+          skips those. It refuses OUTDIR = `$PSCRATCH/lrg_hods_small`.
+        - It is meant for the small-box checkout
+          (`.../old_lrgs/new_small_files/ctest1`), whose generate script is
+          fd29f8b or a08bc96 (before n_cent/f_sat).
+        - **Whether the rerun is needed is NOT known.** It depends on how many
+          halo_info files the small box has, and the user has not reported the
+          count (`ls <root>/small/<sim>/halos/z0.500/halo_info/*.asdf | wc -l`).
+          - One file: from v1.3.0 on the old tree was periodic in x too, so
+            the old small catalogs have no slab pattern and the rerun only
+            reproduces them. The job prints a NOTE in that case.
+          - Two files: pattern of period 250 Mpc/h, about 8 % of the volume.
+          - Evidence: the author of the fix wrote on PR #207 "current logic is
+            not safe for box with only one or two slabs (small box)", which
+            prompted #208. abacusutils' metadata gives CPD 441 for small and
+            1701 for base; the files-per-box rule is not derivable from that
+            (the Mini test box has CPD 15 and 3 files).
+          - abacussummit.readthedocs.io is not reachable from the sandbox.
+        - Tested with the real conda and the real fixed code on the mini box
+          in the small-box layout (`<root>/small/<sim>`,
+          `<root>/cleaning/small/<sim>`): the full 10500-row table (13 min, 4
+          cores); layouts with one, two and three files; the generate scripts
+          of fd29f8b, a08bc96, 9d8fc78 and HEAD; resubmission; a failing piece.
+        - Size: about 125 GB of catalogs expected (the base run's 8 TB / 64).
+          Run time on the real small box is not measured.
       - **Still to do after the phases:**
         - the 10500-row rerun with the fixed env (prepare_sim on ph000 into
           the new subsample dir, new OUTDIR `$PSCRATCH/lrg_hods_envfix`,
