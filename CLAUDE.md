@@ -923,6 +923,28 @@ or job-submission changes.
           of fd29f8b, a08bc96, 9d8fc78 and HEAD; resubmission; a failing piece.
         - Size: about 125 GB of catalogs expected (the base run's 8 TB / 64).
           Run time on the real small box is not measured.
+      - **2026-12-01: "forget the 10500"; lrgs.py next, the 27 rows on ph000
+        first, then row 1003 on the 25 phases.** The user dropped the 10500-row
+        reruns (small: not needed; base ph000: not asked for now). Don't bring
+        them up unless asked.
+        - Both lrgs jobs use the user's e86aab5 copy of
+          `perlmutter_phases_lrgs_array.sbatch` unchanged. They were given ONE
+          paste-in block that finds the scripts folder (sacct WorkDir of the
+          COMPLETED lrgs_phases tasks of Nov 24-28, else `find` on scratch),
+          links ph000's IC, runs six ok/FAIL checks, and only then submits:
+          `ROWS="<27>" sbatch --parsable --array=0 -t 06:00:00` and, after it,
+          `ROWS=1003 sbatch --dependency=afterany:<id>` (array 0-24).
+        - The second job waits for the first so that two jobs never set up
+          ph000's `shifted_fields` at the same time.
+        - Rows run one after another in a task (minutes each at 512; the RSD
+          part was never timed), hence 6 h for the 27.
+        - Expected results: 54 files in `ph000/results/`, 2 in each other
+          phase; `tar ... ph*/results` then holds 102 `.npy`.
+        - Tested with stand-in sacct/sbatch and, for the job script itself,
+          the stand-in nbodykit harness. Not run on Perlmutter yet.
+        - The 27 rows' parameters come from `lrg_params_eq74.npy` in the repo;
+          |Bcent| ranges from 0.06 to 0.99 (median 0.57), so every one of them
+          had the slab pattern to some degree.
       - **Still to do after the phases:**
         - the 10500-row rerun with the fixed env (prepare_sim on ph000 into
           the new subsample dir, new OUTDIR `$PSCRATCH/lrg_hods_envfix`,
