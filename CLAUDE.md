@@ -901,6 +901,12 @@ or job-submission changes.
             1701 for base; the files-per-box rule is not derivable from that
             (the Mini test box has CPD 15 and 3 files).
           - abacussummit.readthedocs.io is not reachable from the sandbox.
+          - **Measured on the mini box (2026-12-01), 200 rows, all with
+            B ≠ 0:** with ONE halo_info file, abacusutils 2.1.2 and the fixed
+            main give bit-identical catalogs for 200 of 200 rows (the HOD draw
+            is deterministic). With three files only 53 of 200 are identical.
+            So a single-file small box needs no rerun, and its 256 results
+            stand.
         - Tested with the real conda and the real fixed code on the mini box
           in the small-box layout (`<root>/small/<sim>`,
           `<root>/cleaning/small/<sim>`): the full 10500-row table (13 min, 4
