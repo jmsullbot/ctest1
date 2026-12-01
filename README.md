@@ -519,6 +519,8 @@ sbatch slurm/perlmutter_small_envfix.sbatch
 The first line says whether the rerun is needed: with a single file the earlier
 code already saw every neighbour, and the earlier small-box catalogs have no
 slab pattern.
+`AbacusSummit_small_c000_ph3000` has a single file, so its catalogs do not
+need this rerun.
 
 Matching a mesh across boxes means keeping the **cell size**, not N:
 N_small = N_base / 4 (576³ ↔ 144³, 1152³ ↔ 288³, 1024³ ↔ 256³).

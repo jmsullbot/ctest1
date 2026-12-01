@@ -888,9 +888,18 @@ or job-submission changes.
         - It is meant for the small-box checkout
           (`.../old_lrgs/new_small_files/ctest1`), whose generate script is
           fd29f8b or a08bc96 (before n_cent/f_sat).
-        - **Whether the rerun is needed is NOT known.** It depends on how many
-          halo_info files the small box has, and the user has not reported the
-          count (`ls <root>/small/<sim>/halos/z0.500/halo_info/*.asdf | wc -l`).
+        - **NOT NEEDED: the small box has ONE halo_info file** (the user ran
+          `ls <root>/small/<sim>/halos/z0.500/halo_info/*.asdf | wc -l` on
+          2026-12-01: 1). There are no file boundaries, so the 10500 small-box
+          catalogs and their Nmesh 256 lrgs.py results are not affected by the
+          bug. Don't rerun them; the job was sent but should not be submitted.
+          The small box is the bug-free reference for the fixed base results.
+          - This assumes the `abacus` env has abacusutils >= 1.3.0 (periodic
+            tree); the version on Perlmutter was never read back. Check:
+            `conda run -n abacus python -c "from importlib.metadata import
+            version; print(version('abacusutils'))"` (works despite the
+            unreadable envs_dir).
+        - How the question stood before the count was known:
           - One file: from v1.3.0 on the old tree was periodic in x too, so
             the old small catalogs have no slab pattern and the rerun only
             reproduces them. The job prints a NOTE in that case.
@@ -919,8 +928,8 @@ or job-submission changes.
           the new subsample dir, new OUTDIR `$PSCRATCH/lrg_hods_envfix`,
           another ~8 TB next to the old 8 TB, so space must be freed first),
           then lrgs.py at 512 on all rows;
-        - check whether the small box is affected: count its halo_info
-          files. With a single file the old code was already periodic in x.
+        - (the small box is settled: one halo_info file, not affected, see
+          above).
       - Tests: `slab_profile.py CATALOG...` gives the folded density and
         first-harmonic amplitude A1 along x, y and z, for all galaxies,
         centrals and satellites.
