@@ -603,3 +603,8 @@ sbatch <repo>/slurm/perlmutter_phases_lrgs_array.sbatch   # 3. shifted fields (r
   - The bins at multiples of 34 k_f are compared with their neighbours for
     every row. `--old DIR` adds a before/after figure for the rows found in
     both (`rows_..._old_hodNNNNNN`).
+- `python plot_b1_nbar.py rows_ph000_N512.csv --out b1_nbar_ph000_N512` plots
+  b1 against n̄ for the rows of that CSV. Reference samples are drawn as a band
+  (b1 ± 1σ) crossed by a line (n̄); the default ones are the three DESI DR1 LRG
+  bins of Chudaykin, Ivanov & Philcox (arXiv:2507.13433: n̄ from their Table II,
+  b1 from their Fig. 10). `--ref LABEL Z NBAR B1 ERR_LO ERR_HI` replaces them.

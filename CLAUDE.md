@@ -1022,6 +1022,34 @@ or job-submission changes.
           lines, space-separated columns, ASCII, `numpy.loadtxt` reads it).
           My reading, not something they said: for a results table, give the
           chat table, a compilable `.tex` and a `.txt` in one go.
+      - **b1 against n̄ with the DESI DR1 LRG bins (2026-12-02).**
+        `plot_b1_nbar.py CSV --out X` reads the rows_perr.py CSV and draws the
+        scatter; each reference sample is a band (b1 ± 1σ) crossed by a line
+        (n̄), with `--ref LABEL Z NBAR B1 ERR_LO ERR_HI` to replace the defaults.
+        - **The user chose the DESI source: Table II and Fig. 10 of Chudaykin,
+          Ivanov & Philcox, arXiv:2507.13433 (v2), for all three LRG bins.**
+          They interrupted a literature search to say so; use that paper for
+          DESI DR1 comparison numbers unless told otherwise.
+          - Table II: z_eff 0.5096 / 0.7059 / 0.9184 and n̄ = 2.1e-4 / 2.1e-4 /
+            1.1e-4 h³Mpc⁻³ for LRG1 / LRG2 / LRG3. That n̄ is "computed
+            approximately from the inverse power spectrum shot-noise", i.e. an
+            effective DR1 density. The complete LRG sample has about 5e-4 at
+            0.4 < z < 0.8 (DESI 2024 II, arXiv:2411.12020).
+          - Fig. 10 plots b1 = 1.923 ± 0.080, 2.112 (+0.082, −0.083) and
+            2.288 ± 0.092. These are the Pℓ + B0 + BAO column of its Table VII:
+            measured on the PDF page at 400 dpi, all six points agree with that
+            column to 0.001. The caption says Pℓ + B0 (1.932, 2.138, 2.298).
+          - DESI's own full-shape paper (2411.12021) gives no b1 per bin.
+        - No row sits on a crossing. Nearest to LRG1, the bin at the mocks'
+          redshift: rows 4259 (n̄ 1.59e-4, b1 2.04) and 2993 (3.14e-4, 2.03),
+          both 1.3–1.4 σ above DESI's b1; row 6155 has b1 1.95 at a third of
+          the density. LRG2 and LRG3 are at z 0.71 and 0.92, so their b1 is
+          not at the mocks' redshift.
+        - The b1 error bars (at most 0.036) are inside the plot symbols.
+        - arXiv is reachable from the sandbox with curl, both `/html/` and
+          `/pdf/`. In the LaTeXML HTML every formula carries its LaTeX in
+          `alttext`, so a table can be read exactly with a few lines of Python
+          (the web-fetch agent only returned summaries of the long pages).
       - **Still to do after the phases:**
         - the 10500-row rerun with the fixed env (prepare_sim on ph000 into
           the new subsample dir, new OUTDIR `$PSCRATCH/lrg_hods_envfix`,
