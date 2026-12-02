@@ -1016,6 +1016,12 @@ or job-submission changes.
           install -y --no-install-recommends texlive-latex-base
           texlive-latex-recommended` gives pdflatex and booktabs in about a
           minute; compile a table before sending it.
+        - The user then asked, one message each, for the preamble (a complete
+          document: article, booktabs, `\belowcaptionskip` 6pt because the
+          caption sits above the table) and for a plain-text file (`#` header
+          lines, space-separated columns, ASCII, `numpy.loadtxt` reads it).
+          My reading, not something they said: for a results table, give the
+          chat table, a compilable `.tex` and a `.txt` in one go.
       - **Still to do after the phases:**
         - the 10500-row rerun with the fixed env (prepare_sim on ph000 into
           the new subsample dir, new OUTDIR `$PSCRATCH/lrg_hods_envfix`,
