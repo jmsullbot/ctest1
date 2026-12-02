@@ -591,3 +591,15 @@ sbatch <repo>/slurm/perlmutter_phases_lrgs_array.sbatch   # 3. shifted fields (r
   x, y, z (all, centrals, satellites) and prints the first-harmonic amplitude;
   `spike_scan.py RESULTS_DIR --ph 0 --nmesh 512` measures the 34/68 k_f excess
   of every row against its assembly-bias parameters.
+- Many rows on one box:
+  `python rows_perr.py $PSCRATCH/lrg_hods_phases_envfix/ph000/results --ph 0 --nmesh 512`
+  writes `rows_ph000_N512_perr` (one panel per row: n̄P_err in real space and
+  per μ bin with the fit_perr.py fit), `rows_ph000_N512_beta1` (β1(k)/b1 per
+  row) as PNG and PDF, and `rows_ph000_N512.csv`.
+  - b1 is the k → 0 limit of the real-space β1 (lrgs.py's real-space model has
+    no δ_Z term): a0 of a0 + a2 k² fitted to k ≤ 0.1 with the noise weights of
+    arXiv:1811.10640, quoted ± noise ± half the range over five fit choices.
+    In redshift space the same limit is b1 − 1, printed per μ bin as a check.
+  - The bins at multiples of 34 k_f are compared with their neighbours for
+    every row. `--old DIR` adds a before/after figure for the rows found in
+    both (`rows_..._old_hodNNNNNN`).

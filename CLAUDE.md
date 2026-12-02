@@ -945,6 +945,63 @@ or job-submission changes.
         - The 27 rows' parameters come from `lrg_params_eq74.npy` in the repo;
           |Bcent| ranges from 0.06 to 0.99 (median 0.57), so every one of them
           had the slab pattern to some degree.
+      - **Results, 27 rows on ph000 with the fix (2026-12-02)**, uploaded as
+        `lrgs_envfix_ph000_N512.tar.gz` (27 real + 27 RSD files; pickles
+        checked). The 25-phase job for row 1003 was not finished then.
+        - `rows_perr.py RESULTS_DIR --ph 0 --nmesh 512 [--old OLD_DIR]` (new)
+          draws one n̄P_err panel per row with the fit_perr.py fit, one
+          β1(k)/b1 panel per row, writes a CSV, and with `--old` a
+          before/after figure per common row. It needs only fit_perr.py.
+        - **No spike in any row.** The bins at multiples of 34 k_f against
+          their ±4 neighbours: rms 1.2 to 1.3 σ, with 1.08 to 1.10 for control
+          bins; the largest outlier is a dip (−4.3 σ, row 3568 at 68 k_f).
+          Fitting the 34 k_f excess of the 27 rows to what the old code would
+          give (N_gal (0.188 Bcent)² / 2N_k, which reproduces old row 1003:
+          1.02 against 1.03 measured) leaves +0.4 ± 1.0 % of it in real space
+          and +0.4 ± 0.5 % in the lowest μ bin. The error is the scatter of the
+          same statistic over control bins, because rows share the box and are
+          correlated (about 13 % per bin).
+        - **Row 1003 on ph000, old → new** (the only row with an old file here):
+          - spikes at 34/68/102/136 k_f: +1.03/+0.19/+0.05/+0.013 → noise;
+          - smooth n̄P_err, real space: −0.018 (k 0.02–0.05), −0.027 (0.05–0.1),
+            −0.022 (0.1–0.2), −0.013 (0.2–0.3), −0.007 (0.3–0.4), under 0.003
+            above 0.4. The μ bins move alike. So the bug also raised the smooth
+            part by 2–3 % of the Poisson level at k < 0.2, about twice the
+            earlier estimate;
+          - fit (old with spike bins left out): D 0.276 → 0.296, ℓ_F 4.89 →
+            4.82, R 0 → 0.69 ± 0.07. Real-space n̄P_err still falls from 0.766
+            (k 0.02–0.05) to 0.698 (0.1–0.3) before rising, so the model
+            remains too simple at low k;
+          - **b1 1.130 → 1.054 (−7 %)**: β1 is lower by 0.07 to 0.08 at every
+            k < 0.15 and the two agree again by k ≈ 0.4. With the wrong ranks
+            near file boundaries the old "environment" followed the true
+            density less well, so Bcent = +0.99 pulled b1 down less.
+        - **b1 from the transfer functions** (first time for these runs).
+          - lrgs.py's real-space model is β1 d1 + β2 d2 + βG2 dG2 + β3 d3 with
+            no δ_Z, so b1 = β1(k → 0). In redshift space it subtracts
+            dz − 3/7 f dG2par first, so b1 = 1 + β1 there.
+          - Quoted value: a0 of a0 + a2 k² fitted to k ≤ 0.1, each bin weighted
+            by its noise variance P_err/(N_k P_11), with P_11 = P_model/β1² and
+            N_k counted on the grid (bins are [i − ½, i + ½) k_f). χ²/dof is
+            0.7–1.3 for 19 rows and 1.6–2.9 for the other 8 (the high-bias
+            rows and the two densest). "sys" is
+            half the range of a0 over (0.05, k²), (0.1, k²), (0.1, k⁴),
+            (0.15, k⁴), (0.2, k⁴). A k² polynomial to k = 0.2 is a bad fit for
+            b1 > 2 (χ²/dof 4–10) and is not among the choices.
+          - The 27 rows span b1 = 0.94 (row 3128) to 4.32 (row 6336); noise
+            errors 0.002–0.014, sys 0.002–0.033. All values are in the CSV.
+            β1(k) rises steeply for the low-b1, high-Bcent rows (row 1003:
+            1.05 at k → 0, 1.20 at 0.1, 1.66 at 0.2, 2.9 at 0.4).
+          - Checks: 1 + β1 from the three μ bins agrees with the real-space b1
+            within 1.6 % in every row. P_model/(β1² P_cb,lin) with CAMB's c000
+            CDM+baryon linear power at z = 0.5 is 0.95–1.04 at k < 0.04 for six
+            rows, so d1 has the linear amplitude and b1 is on the right scale.
+        - Four rows are flagged "poor fit" (mode-weighted rms residual above
+          0.02): 3332, 3568, 7547, 2468. Their n̄P_err goes above 1 inside
+          the fit range (row 3332: top μ bin 1.16 at k 0.3–0.4, real space
+          0.985), and the model is bounded by 1.
+        - The old results of the other 26 rows are not here, so before/after
+          for them needs those files (`rows_perr.py --old`).
       - **Still to do after the phases:**
         - the 10500-row rerun with the fixed env (prepare_sim on ph000 into
           the new subsample dir, new OUTDIR `$PSCRATCH/lrg_hods_envfix`,
