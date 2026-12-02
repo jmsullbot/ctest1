@@ -1001,7 +1001,12 @@ or job-submission changes.
           the fit range (row 3332: top μ bin 1.16 at k 0.3–0.4, real space
           0.985), and the model is bounded by 1.
         - The old results of the other 26 rows are not here, so before/after
-          for them needs those files (`rows_perr.py --old`).
+          for them needs those files (`rows_perr.py --old`). The user was given
+          a tar command for them (2026-12-02): it writes
+          `$PSCRATCH/lrgs_old_ph000_27rows_N512.tar.gz` (54 files) from
+          `$PSCRATCH/qso_sbp/Heavy_files_Andrej/AbacusBase/results`.
+        - Sent: the three figures (PNG + PDF), the CSV, the printed summary and
+          `rows_perr.py` as a new file for the repo root.
       - **Still to do after the phases:**
         - the 10500-row rerun with the fixed env (prepare_sim on ph000 into
           the new subsample dir, new OUTDIR `$PSCRATCH/lrg_hods_envfix`,
