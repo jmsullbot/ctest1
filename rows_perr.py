@@ -15,7 +15,9 @@ and with an upload prefix work too.
 Writes
   <out>_perr.png/.pdf   one panel per row: n̄P_err in real space and per μ bin,
                         the fit 1 − D·W(kR)·exp(−k²μ²ℓ_F²) to k <= --kmax (solid;
-                        dashed beyond), over the full k range
+                        dashed beyond), over the full k range. With up to four
+                        rows the panels are large and print D, ℓ_F and R with
+                        their errors (--panel W H sets the size)
   <out>_beta1.png/.pdf  one panel per row: β1(k)/b1 in real space with its noise
                         error, (1 + β1)/b1 per μ bin, and the fit that gives b1
   <out>.csv             one line per row with everything printed, plus the HOD
@@ -225,21 +227,38 @@ def save(fig, out, dpi=170):
     print("wrote %s.png and .pdf" % out)
 
 
-def grid(plt, n, ncols, pw, ph):
-    """n panels + one spare slot (legend) on shared axes. Returns fig, the n axes, the spare axis."""
-    ncols = max(2, min(ncols, n + 1))
-    nrows = int(np.ceil((n + 1) / float(ncols)))
-    fig, axes = plt.subplots(nrows, ncols, figsize=(pw * ncols + 0.9, ph * nrows + 1.6), sharex=True, sharey=True,
-                             squeeze=False)
+def grid(plt, n, ncols, pw, ph, spare=True):
+    """n panels on shared axes, with a spare slot for the legend, or (spare=False) room for a legend row below.
+
+    Returns fig, the n axes, and the spare axis or None."""
+    extra = 1 if spare else 0
+    ncols = max(2 if spare else 1, min(ncols, n + extra))
+    nrows = int(np.ceil((n + extra) / float(ncols)))
+    bottom = 0.55 if spare else 0.98
+    fig, axes = plt.subplots(nrows, ncols, figsize=(pw * ncols + 0.9, ph * nrows + 1.05 + bottom), sharex=True,
+                             sharey=True, squeeze=False)
     fig.subplots_adjust(left=0.62 / fig.get_figwidth(), right=1 - 0.15 / fig.get_figwidth(),
-                        bottom=0.55 / fig.get_figheight(), top=1 - 1.05 / fig.get_figheight(), wspace=0.09, hspace=0.3)
+                        bottom=bottom / fig.get_figheight(), top=1 - 1.05 / fig.get_figheight(), wspace=0.09, hspace=0.3)
     flat = axes.ravel()
     for ax in flat[n:]:
         ax.axis("off")
     for j in range(n):                              # tick labels under the lowest panel of each column
         if j + ncols >= n:
             flat[j].tick_params(labelbottom=True)
-    return fig, flat[:n], flat[n]
+    return fig, flat[:n], (flat[n] if spare else None)
+
+
+def legend_and_labels(fig, spare, handles, ylabel):
+    if spare is not None:
+        spare.legend(handles=handles, loc="center left", bbox_to_anchor=(0.0, 0.5), fontsize=7.5, handlelength=1.6,
+                     borderaxespad=0)
+        ybase = 0.12
+    else:
+        fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.08 / fig.get_figheight()), ncol=len(handles),
+                   fontsize=8, handlelength=1.6, columnspacing=1.8, borderaxespad=0)
+        ybase = 0.55
+    fig.text(0.5, ybase / fig.get_figheight(), r"$k\ [h\,{\rm Mpc}^{-1}]$", ha="center", va="bottom", color=INK2, fontsize=9)
+    fig.text(0.12 / fig.get_figwidth(), 0.5, ylabel, rotation=90, ha="left", va="center", color=INK2, fontsize=9)
 
 
 def log_k_axis(ax, lo, hi):
@@ -269,11 +288,14 @@ def fig_perr(plt, rows, recs, a, out):
     nmu = recs[rows[0]]["nmu"]
     colors = [INK] + mu_colors(nmu)
     kny = np.pi * a.nmesh / a.box
-    fig, axes, spare = grid(plt, len(rows), a.ncols, 2.3, 1.95)
+    fig, axes, spare = grid(plt, len(rows), a.ncols, a.panel_w, a.panel_h, spare=not a.big)
+    ms, lw = (2.8, 1.4) if a.big else (1.9, 1.1)
     kall = np.concatenate([recs[r]["k"] for r in rows])
     yall = np.concatenate([np.r_[recs[r]["y_real"][recs[r]["k"] > 0.012], recs[r]["y_rsd"][recs[r]["k"] > 0.012].ravel()]
                            for r in rows])
     ylo, yhi = np.floor(np.nanmin(yall) * 10 - 0.5) / 10, np.ceil(np.nanmax(yall) * 10 + 0.5) / 10
+    one = (1.0 - ylo) / (yhi - ylo)                 # where the line at 1 sits; the fit text goes under it if it is in the way
+    ytxt = one - 0.035 if 0.70 < one < 0.99 else 0.96
     for ax, r in zip(axes, rows):
         R = recs[r]
         k = R["k"]
@@ -282,19 +304,27 @@ def fig_perr(plt, rows, recs, a, out):
         ys = [R["y_real"]] + [R["y_rsd"][:, j] for j in range(nmu)]
         bins = [(0.0, 0.0)] + [(R["edges"][j], R["edges"][j + 1]) for j in range(nmu)]
         for i, (y, c) in enumerate(zip(ys, colors)):          # real space on top of the μ bins
-            ax.plot(k, y, "o", ms=1.9, mew=0, color=c, zorder=2.5 if i == 0 else 2)
+            ax.plot(k, y, "o", ms=ms, mew=0, color=c, zorder=2.5 if i == 0 else 2)
         kk = np.geomspace(k.min(), min(a.kmax, k.max()), 200)
         kx = np.geomspace(a.kmax, k.max(), 100) if k.max() > a.kmax else None
         for (m1, m2), c in zip(bins, colors):
-            ax.plot(kk, model(kk, *R["popt"], m1, m2, a.window), "-", color=c, lw=1.1, zorder=3, path_effects=halo)
+            ax.plot(kk, model(kk, *R["popt"], m1, m2, a.window), "-", color=c, lw=lw, zorder=3, path_effects=halo)
             if kx is not None:
-                ax.plot(kx, model(kx, *R["popt"], m1, m2, a.window), "--", color=c, lw=0.9, zorder=3, path_effects=halo)
+                ax.plot(kx, model(kx, *R["popt"], m1, m2, a.window), "--", color=c, lw=lw - 0.2, zorder=3, path_effects=halo)
         if len(R["bad"]):
             ax.plot(k[R["bad"]], np.full(len(R["bad"]), 0.96), "v", color=OLD, ms=4, transform=ax.get_xaxis_transform())
-        head(ax, r, r"$b_1$ %.2f    $\bar{n}$ %.2f" % (R["b1"]["b1"], R["nbar"] * 1e4))
-        ax.text(0.97, 0.05, r"$D$ %.2f   $\ell_F$ %.1f" % (R["popt"][0], R["popt"][1]) if not R["poor"] else "poor fit",
-                transform=ax.transAxes, fontsize=7, color=INK2, ha="right", va="bottom",
-                bbox=dict(fc="white", ec="none", alpha=0.8, pad=1.0))
+        if a.big:                                    # room for the whole fit
+            head(ax, r, r"$b_1$ %.3f    $\bar{n}$ %.2f" % (R["b1"]["b1"], R["nbar"] * 1e4))
+            ax.text(0.03, ytxt, ("poor fit\n" if R["poor"] else "") + "\n".join(
+                r"%s = %.*f $\pm$ %.*f%s" % (nm, nd, v, nd, e, un) for nm, nd, v, e, un in zip(
+                    (r"$D$", r"$\ell_F$", r"$R$"), (3, 2, 2), R["popt"], R["pfit"], ("", r" $h^{-1}$Mpc", r" $h^{-1}$Mpc"))),
+                transform=ax.transAxes, fontsize=8, color=INK2, ha="left", va="top", linespacing=1.45,
+                bbox=dict(fc="white", ec="none", alpha=0.8, pad=1.5))
+        else:
+            head(ax, r, r"$b_1$ %.2f    $\bar{n}$ %.2f" % (R["b1"]["b1"], R["nbar"] * 1e4))
+            ax.text(0.97, 0.05, r"$D$ %.2f   $\ell_F$ %.1f" % (R["popt"][0], R["popt"][1]) if not R["poor"] else "poor fit",
+                    transform=ax.transAxes, fontsize=7, color=INK2, ha="right", va="bottom",
+                    bbox=dict(fc="white", ec="none", alpha=0.8, pad=1.0))
         ax.grid(True, axis="y")
         ax.set_axisbelow(True)
     log_k_axis(axes[0], kall.min() * 0.85, max(kall.max(), kny) * 1.04)
@@ -305,14 +335,11 @@ def fig_perr(plt, rows, recs, a, out):
            for j, c in enumerate(colors[1:])]
     hs += [Line2D([], [], color=INK2, lw=1.1, label=r"fit, $k \leq %g$" % a.kmax),
            Line2D([], [], color=INK2, lw=0.9, ls="--", label="fit extrapolated")]
-    spare.legend(handles=hs, loc="center left", bbox_to_anchor=(0.0, 0.5), fontsize=7.5, handlelength=1.6, borderaxespad=0)
+    legend_and_labels(fig, spare, hs, r"$\bar{n}\,P_{\rm err}$")
     titles(fig, a.title or r"$\bar{n}P_{\rm err}(k,\mu)$, ph%03d, $N_{\rm mesh}$ = %d, %d HOD rows" % (a.ph, a.nmesh, len(rows)),
            r"Fit: $1 - D\,W(kR)\,e^{-k^2\mu^2\ell_F^2}$ to $k \leq %g$ (vertical line); the grid's $k_{\rm Nyq}$ = %.2f is "
            r"the right edge. Above each panel: row, $b_1$ from $\beta_1(k \to 0)$, $\bar{n}$ in $10^{-4}\,h^3{\rm Mpc}^{-3}$."
            % (a.kmax, kny))
-    fig.text(0.5, 0.12 / fig.get_figheight(), r"$k\ [h\,{\rm Mpc}^{-1}]$", ha="center", va="bottom", color=INK2, fontsize=9)
-    fig.text(0.12 / fig.get_figwidth(), 0.5, r"$\bar{n}\,P_{\rm err}$", rotation=90, ha="left", va="center", color=INK2,
-             fontsize=9)
     save(fig, out + "_perr")
     plt.close(fig)
 
@@ -323,7 +350,8 @@ def fig_beta1(plt, rows, recs, a, out):
     halo = [pe.withStroke(linewidth=2.4, foreground="white")]
     nmu = recs[rows[0]]["nmu"]
     colors = [INK] + mu_colors(nmu)
-    fig, axes, spare = grid(plt, len(rows), a.ncols, 2.3, 1.95)
+    fig, axes, spare = grid(plt, len(rows), a.ncols, a.panel_w, a.panel_h, spare=not a.big)
+    ms, lw = (2.8, 1.4) if a.big else (1.9, 1.1)
     kq = B1_CHOICES[0][0]
     for ax, r in zip(axes, rows):
         R = recs[r]
@@ -331,11 +359,11 @@ def fig_beta1(plt, rows, recs, a, out):
         ax.axhline(1.0, color=AXIS, lw=0.8, zorder=1)
         ax.axvline(kq, color=AXIS, lw=0.8, zorder=1)
         for j in range(nmu):
-            ax.plot(k, (1.0 + R["beta_s"][:, j]) / b1, "o", ms=1.9, mew=0, color=colors[j + 1], zorder=2)
-        ax.errorbar(k, R["beta"] / b1, yerr=np.sqrt(R["var"]) / b1, fmt="o", ms=2.1, mew=0, color=INK, ecolor=INK2,
+            ax.plot(k, (1.0 + R["beta_s"][:, j]) / b1, "o", ms=ms, mew=0, color=colors[j + 1], zorder=2)
+        ax.errorbar(k, R["beta"] / b1, yerr=np.sqrt(R["var"]) / b1, fmt="o", ms=ms + 0.2, mew=0, color=INK, ecolor=INK2,
                     elinewidth=0.5, zorder=3)
         kk = np.geomspace(k.min(), kq, 100)
-        ax.plot(kk, poly(R["b1"]["coef"], kk) / b1, "-", color=INK, lw=1.1, zorder=4, path_effects=halo)
+        ax.plot(kk, poly(R["b1"]["coef"], kk) / b1, "-", color=INK, lw=lw, zorder=4, path_effects=halo)
         head(ax, r, r"$b_1$ %.3f $\pm$ %.3f $\pm$ %.3f" % (b1, R["b1"]["stat"], R["b1"]["sys"]))
         ax.grid(True, axis="y")
         ax.set_axisbelow(True)
@@ -346,15 +374,12 @@ def fig_beta1(plt, rows, recs, a, out):
                   label=r"$(1+\beta_1)/b_1$, $%.2f \leq \mu < %.2f$" % (recs[rows[0]]["edges"][j], recs[rows[0]]["edges"][j + 1]))
            for j, c in enumerate(colors[1:])]
     hs += [Line2D([], [], color=INK, lw=1.1, label=r"$a_0 + a_2k^2$, $k \leq %g$" % kq)]
-    spare.legend(handles=hs, loc="center left", bbox_to_anchor=(0.0, 0.5), fontsize=7.5, handlelength=1.6, borderaxespad=0)
+    legend_and_labels(fig, spare, hs, r"$\beta_1(k)\,/\,b_1$")
     titles(fig, a.title or r"Linear transfer function $\beta_1(k)$ over its low-$k$ limit $b_1$, ph%03d, $N_{\rm mesh}$ = %d"
            % (a.ph, a.nmesh),
            r"Above each panel: row, then $b_1$ $\pm$ noise $\pm$ half-range over %d fit choices. $b_1$ is $a_0$ of the "
            r"real-space fit (line, up to the vertical line). Error bars: noise, $[P_{\rm err}/(N_kP_{11})]^{1/2}$."
            % len(B1_CHOICES))
-    fig.text(0.5, 0.12 / fig.get_figheight(), r"$k\ [h\,{\rm Mpc}^{-1}]$", ha="center", va="bottom", color=INK2, fontsize=9)
-    fig.text(0.12 / fig.get_figwidth(), 0.5, r"$\beta_1(k)\,/\,b_1$", rotation=90, ha="left", va="center", color=INK2,
-             fontsize=9)
     save(fig, out + "_beta1")
     plt.close(fig)
 
@@ -526,6 +551,8 @@ def main():
     ap.add_argument("--slabs", type=int, default=34, help="halo files along x (0: no slab-bin check)")
     ap.add_argument("--poor-rms", type=float, default=0.02, help="flag a fit whose mode-weighted rms residual is above this")
     ap.add_argument("--ncols", type=int, default=7)
+    ap.add_argument("--panel", type=float, nargs=2, default=None, metavar=("W", "H"),
+                    help="panel size in inches (default 2.3 1.95; 4.3 3.4 for up to four rows, with the whole fit printed)")
     ap.add_argument("--beta-kplot", type=float, default=0.3)
     ap.add_argument("--beta-ylim", type=float, nargs=2, default=[0.85, 1.6])
     ap.add_argument("--old", nargs="+", default=None, help="results of the same rows from the earlier catalogs")
@@ -566,6 +593,8 @@ def main():
     report(rows, recs, params, a)
     table(rows, recs, params, a, out + ".csv")
 
+    a.panel_w, a.panel_h = a.panel if a.panel else ((4.3, 3.4) if len(rows) <= 4 else (2.3, 1.95))
+    a.big = a.panel_w >= 3.2
     plt = setup()
     fig_perr(plt, rows, recs, a, out)
     fig_beta1(plt, rows, recs, a, out)

@@ -1062,6 +1062,21 @@ or job-submission changes.
           `/pdf/`. In the LaTeXML HTML every formula carries its LaTeX in
           `alttext`, so a table can be read exactly with a few lines of Python
           (the web-fetch agent only returned summaries of the long pages).
+      - **P_err for the three rows nearest DESI (asked 2026-12-02): 4259, 5477,
+        2993.** `rows_perr.py --rows 4259 5477 2993` now draws large panels
+        (4.3 × 3.4 in, legend in a row underneath, D, ℓ_F and R with errors in
+        each panel) whenever at most four rows are asked for; `--panel W H`
+        sets the size. The 27-row figures are pixel-identical to before.
+        - Fits to k ≤ 0.4, all good (no "poor fit"):
+          4259 D 0.473, ℓ_F 3.89, R 0.97; 5477 D 0.479, ℓ_F 4.34, R 0.89;
+          2993 D 0.434, ℓ_F 3.14, R 0.74. n̄P_err at k 0.3–0.4,
+          real/μ1/μ2/μ3: 0.552/0.584/0.721/0.871, 0.543/0.581/0.745/0.899,
+          0.579/0.601/0.688/0.818.
+        - A bug caught only by looking at the figure: the panel height was
+          stored as `a.ph`, which is the phase, so the title read "ph003" (and
+          `--old` would have searched the wrong phase). The panel size is now
+          `a.panel_w` / `a.panel_h`. Never store derived values on the argparse
+          namespace under a short name; look at every figure before sending.
       - **Still to do after the phases:**
         - the 10500-row rerun with the fixed env (prepare_sim on ph000 into
           the new subsample dir, new OUTDIR `$PSCRATCH/lrg_hods_envfix`,
