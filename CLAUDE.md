@@ -1045,7 +1045,19 @@ or job-submission changes.
           both 1.3–1.4 σ above DESI's b1; row 6155 has b1 1.95 at a third of
           the density. LRG2 and LRG3 are at z 0.71 and 0.92, so their b1 is
           not at the mocks' redshift.
-        - The b1 error bars (at most 0.036) are inside the plot symbols.
+        - **The user asked "Did you really draw the error bars on here for the
+          black points?"** They were drawn, at true size and under the symbols,
+          and all 27 were hidden: half-lengths 0.27–2.75 pt against a symbol
+          radius of 3.05 pt. The first legend said "mostly inside the symbols",
+          which was wrong.
+          - The script now prints how many bars are longer than their symbol,
+            the legend states it, and a lower panel shows every row's 1σ error
+            on a log axis (0.0035 for row 5339 to 0.036 for row 6336) with the
+            DESI errors (0.08–0.09) as a grey band. `--no-err-panel` drops it;
+            `--err-scale 10` draws the bars ten times too long, labelled.
+          - When a plot is asked for "with error bars", check on the rendered
+            figure that they can be seen. If they cannot, say exactly that and
+            show their sizes another way in the same delivery.
         - arXiv is reachable from the sandbox with curl, both `/html/` and
           `/pdf/`. In the LaTeXML HTML every formula carries its LaTeX in
           `alttext`, so a table can be read exactly with a few lines of Python

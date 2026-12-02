@@ -608,3 +608,6 @@ sbatch <repo>/slurm/perlmutter_phases_lrgs_array.sbatch   # 3. shifted fields (r
   (b1 ± 1σ) crossed by a line (n̄); the default ones are the three DESI DR1 LRG
   bins of Chudaykin, Ivanov & Philcox (arXiv:2507.13433: n̄ from their Table II,
   b1 from their Fig. 10). `--ref LABEL Z NBAR B1 ERR_LO ERR_HI` replaces them.
+  The rows' error bars are drawn at true size and are smaller than the symbols
+  for the 27 rows, so a lower panel shows the size of each error
+  (`--no-err-panel` drops it; `--err-scale 10` enlarges the bars, with a note).
