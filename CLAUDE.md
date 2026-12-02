@@ -1077,6 +1077,31 @@ or job-submission changes.
           `--old` would have searched the wrong phase). The panel size is now
           `a.panel_w` / `a.panel_h`. Never store derived values on the argparse
           namespace under a short name; look at every figure before sending.
+      - **Rows 4259, 5477 and 2993 on all 25 phases (asked 2026-12-02): "75
+        total".** ph000 already has the three (from the 27-row run), so 72
+        catalogs and 144 result files are new.
+        - Given as one paste-in block and as `slurm/submit_rows_phases.sh ROW...`
+          (same logic; `DRY_RUN=1` reports only; `SCRIPTS=` / `PHASES=`).
+          - It lists the phases that lack a catalog or a result of the rows,
+            runs five ok/FAIL checks, and submits only what is missing: the
+            phase HOD job (`--array=<list>`, 3 h, or 5 h when a box lacks its
+            34 env files and needs prepare_sim), then the phase lrgs job with
+            `--dependency=afterany:` on the HOD job and on every `lrgs_phases`
+            job still active.
+          - It refuses while a `lrg_phases` (catalog) job is active, so a second
+            paste does not double the work; after failures a new paste
+            resubmits only the unfinished phases.
+          - Both jobs are the user's copies (HOD 76b543b, lrgs e86aab5),
+            unchanged. The scripts folder comes from sacct as before.
+          - Tested with stand-in sacct / squeue / sbatch on a fake tree: fresh,
+            partly done, all done, checks failing, sbatch refusing, a catalog
+            job active, sacct empty. NOT run on Perlmutter.
+        - Cost is an estimate: the 27-row tasks fit in 6 h, so at most ~13 min
+          per row and ~40 min per task, about 30 node-hours for both jobs;
+          ~10 GB of catalogs.
+        - Afterwards: a block that counts catalogs and results per row and
+          writes `$PSCRATCH/lrgs_envfix_3rows_25phases_N512.tar.gz` (150 files).
+          Then `phase_perr.py --row N --nmesh 512` per row on the upload.
       - **Still to do after the phases:**
         - the 10500-row rerun with the fixed env (prepare_sim on ph000 into
           the new subsample dir, new OUTDIR `$PSCRATCH/lrg_hods_envfix`,

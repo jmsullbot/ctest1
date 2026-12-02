@@ -591,6 +591,10 @@ sbatch <repo>/slurm/perlmutter_phases_lrgs_array.sbatch   # 3. shifted fields (r
   x, y, z (all, centrals, satellites) and prints the first-harmonic amplitude;
   `spike_scan.py RESULTS_DIR --ph 0 --nmesh 512` measures the 34/68 k_f excess
   of every row against its assembly-bias parameters.
+- More rows on all phases: `bash slurm/submit_rows_phases.sh 4259 5477 2993`
+  checks the setup, then submits the catalog job and, after it, the lrgs.py job
+  for the phases where a catalog or a result of those rows is still missing
+  (`DRY_RUN=1` only reports). Running it again resubmits only what is left.
 - Many rows on one box:
   `python rows_perr.py $PSCRATCH/lrg_hods_phases_envfix/ph000/results --ph 0 --nmesh 512`
   writes `rows_ph000_N512_perr` (one panel per row: n̄P_err in real space and
