@@ -1101,6 +1101,10 @@ or job-submission changes.
           ~10 GB of catalogs.
         - Afterwards: a block that counts catalogs and results per row and
           writes `$PSCRATCH/lrgs_envfix_3rows_25phases_N512.tar.gz` (150 files).
+        - While the jobs ran the user asked for a tar of the three rows'
+          results that already exist: ph000 only,
+          `$PSCRATCH/lrgs_envfix_ph000_3rows_N512.tar.gz` (6 files, the same
+          ones as in the 27-row upload).
           Then `phase_perr.py --row N --nmesh 512` per row on the upload.
       - **Still to do after the phases:**
         - the 10500-row rerun with the fixed env (prepare_sim on ph000 into
