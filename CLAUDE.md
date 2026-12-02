@@ -1007,6 +1007,15 @@ or job-submission changes.
           `$PSCRATCH/qso_sbp/Heavy_files_Andrej/AbacusBase/results`.
         - Sent: the three figures (PNG + PDF), the CSV, the printed summary and
           `rows_perr.py` as a new file for the repo root.
+        - Then asked for the table sorted by b1, in chat and as LaTeX (booktabs,
+          `\label{tab:b1_rows}`; too wide for one column of a two-column
+          journal, so `table*` there). Build such tables from the full-precision
+          values: the first chat table re-rounded the CSV's 4 decimals and a few
+          last digits were off by one.
+        - The sandbox has no LaTeX by default. `apt-get update && apt-get
+          install -y --no-install-recommends texlive-latex-base
+          texlive-latex-recommended` gives pdflatex and booktabs in about a
+          minute; compile a table before sending it.
       - **Still to do after the phases:**
         - the 10500-row rerun with the fixed env (prepare_sim on ph000 into
           the new subsample dir, new OUTDIR `$PSCRATCH/lrg_hods_envfix`,
