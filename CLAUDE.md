@@ -1105,6 +1105,14 @@ or job-submission changes.
           results that already exist: ph000 only,
           `$PSCRATCH/lrgs_envfix_ph000_3rows_N512.tar.gz` (6 files, the same
           ones as in the 27-row upload).
+        - 2026-12-03: "I need to tar the catalogs not just the lrgs for all the
+          phases for those 3 rows". Given: one plain tar,
+          `$PSCRATCH/lrg_hods_envfix_3rows_25phases.tar`, with the 75
+          catalogs, their 75 `lrg_hods_rows<r>-<r+1>.hdf5` files and the 150
+          result files (about 10 GB, estimated from 80 B per galaxy). It
+          prints a NOTE when `lrg_phases` / `lrgs_phases` jobs are still
+          active. That tar is too big to upload here; the results-only
+          `.tar.gz` above is the one for plots.
           Then `phase_perr.py --row N --nmesh 512` per row on the upload.
       - **Still to do after the phases:**
         - the 10500-row rerun with the fixed env (prepare_sim on ph000 into
