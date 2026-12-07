@@ -1250,7 +1250,8 @@ or job-submission changes.
     2302.04414). FFT form of Scoccimarro 2015.
   - Bins of width 0.01 h/Mpc, [lo, hi), from kmin = 0.01. A triangle bin is kept
     when its bin CENTRES close. Counts: 62 below 0.08 (the number quoted in
-    2302.04414), 357 below 0.15 (their range for B2, B4), 805 below 0.20 (B0).
+    2302.04414; not unique to this reading, see the binning question below),
+    357 below 0.15 (their range for B2, B4), 805 below 0.20 (B0).
   - CIC + interlacing + window division. Shot noise subtracted from P, NOT from
     B. "Discreteness weights" (discrete / continuous binned theory) go on the
     theory side.
@@ -1343,6 +1344,44 @@ or job-submission changes.
     of the equilateral bins, k^3 B_l(k, k, k). In the l = 0 panel the errors of
     the mean are smaller than the symbols; the legend says so. No theory
     comparison has been made.
+- **"Is the binning exactly as in the paper?"** (asked 2026-12-07, interrupting
+  the package request). Yes for the definition, checked again in the sources:
+  - 2507.22110 itself never prints the bin width or the edges. They come from
+    2110.10161 ("we use Delta k = 0.01, and hence kmin = Delta k/2", bins
+    [(i-1) Dk, i Dk], folded bins at k2 + k3 = k1 + Dk/2, which needs centres at
+    half-integers) and 2302.04414 (0.01 < k < 0.08, 62 bins). 2507.22110 says
+    "Nbin = O(300)"; ours is 357 below 0.15.
+  - The count 62 alone does not settle it: centres at 0.01..0.07 also give 62.
+    An earlier note here called it the confirming number; the Dk/2 statement is.
+  - Not the same, and said to the user: box 2000 vs 3840 Mpc/h (about 2 % as
+    many triangles per bin, so the paper's discreteness weights do not carry
+    over); no Alcock-Paczynski rescaling here (PT-challenge modes are binned in
+    fiducial Omega_m = 0.3 coordinates); all three multipoles are given to 0.20.
+- **Fitting package (2026-12-07):** `bk_hod4259_25boxes.zip` (15.6 MB, 119
+  files), built in the scratchpad by `bk_real_tools/build_package.py`; not in
+  the repo.
+  - `data/bk_mean.txt`, `data/pk_mean.txt`, `data/bk_boxes.npz` (B, B_shot
+    (25, 3, 805), P (25, 3, 40) and the bin geometry), `covariance/`
+    (`cov_bk_baseline_onebox.npy`, 1519 x 1519 float32, for [B0 805, B2 357,
+    B4 357]; index file; `cov_pk_onebox.npy`), `bk_data.py` (loader, any cut),
+    `example_fit.py`, `boxes/` (the 105 original files), `figures/`, `code/`.
+  - README for a person or an agent: conventions, estimator, bins, shot noise,
+    discreteness, covariance caveats, differences from the paper, checks.
+  - Covariance facts: rank 24; each variance +-29 %; single off-diagonal
+    correlations scatter by 0.20 (pure noise level); averages: B0-B0 +0.01 /
+    +0.06 / +0.11 for 0 / 1 / 2 shared k-bins, same triangle B0-B2 +0.18, B2-B4
+    +0.16, B0-B4 +0.02, P0-B0 +0.22; Var(B0) / Gaussian (s V P1P2P3 / N_tri)
+    medians 1.08, 1.18, 1.24 for k1 < 0.08, 0.08-0.15, 0.15-0.20.
+  - Recommended in the README: fit box by box and use the scatter of the 25
+    best fits; or an analytic Gaussian covariance checked on these variances.
+  - Cosmology was read from the header with `abacusnbody.metadata.get_meta`
+    (the sandbox env /home/tester/proj/env/envs/abacus_envfix): h 0.6736,
+    omega_b 0.02237, omega_cdm 0.12, omega_ncdm 0.0006442, N_ur 2.0328, n_s
+    0.9649, A_s 2.083e-9. sigma_8 is not in the header; CAMB gives 0.808 (z = 0).
+  - **Weaker than first reported:** the P2/P0 = 0.44-0.45 "match" to Kaiser
+    (0.4515) assumes 1/nbar is taken off P0. With the field-level 0.54/nbar of
+    this sample it is 0.42. The README says so; so does the reply to the user.
+  - The per-box `.txt` and `.log` files carry the Perlmutter paths (user name).
 - **A self-test lesson.** The first Poisson check compared every triangle bin
   with its own scatter over 24 samples. One bin came out at 6.2 sigma. Three
   larger independent sets (96, 240, 48 samples) show no bias in that bin
