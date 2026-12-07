@@ -615,3 +615,51 @@ sbatch <repo>/slurm/perlmutter_phases_lrgs_array.sbatch   # 3. shifted fields (r
   The rows' error bars are drawn at true size and are smaller than the symbols
   for the 27 rows, so a lower panel shows the size of each error
   (`--no-err-panel` drops it; `--err-scale 10` enlarges the bars, with a note).
+
+### Bispectrum multipoles B0, B2, B4 on the phase boxes
+
+`bk_multipoles.py` measures the redshift-space bispectrum multipoles of a
+catalog with the estimator and binning of the PT-challenge analyses (Ivanov et
+al. arXiv:2110.10161 and 2302.04414, used unchanged in Bakx et al.
+arXiv:2507.22110):
+
+- B_ℓ(k1, k2, k3) = (2ℓ+1)/N_T Σ over closed triangles of V² δ(q1) δ(q2) δ(q3)
+  L_ℓ(μ1), with μ1 the angle between the **largest** side k1 and the line of
+  sight (eq. 3.4 of 2302.04414, eq. 93 of 2507.22110), summed exactly with FFTs
+  (Scoccimarro 2015).
+- Bins of 0.01 h/Mpc from 0.01 to 0.20, `[lo, hi)`, ordered k1 ≥ k2 ≥ k3; a
+  triangle bin is kept when its bin centres close. That is 805 bins (357 with
+  k1 < 0.15, the range the paper uses for B2 and B4; 62 below 0.08).
+- Density grid: CIC on 512³ cells with interlacing, divided by the window.
+- As in the papers, the shot noise is **not** subtracted from B. Its Poisson
+  prediction, from the measured power with the same triangle and Legendre
+  weights, is stored next to it (`B*_shot`).
+- The file also holds the effective k of every side, the triangle counts,
+  `lmean4` = 9⟨L4(μ1)⟩ over the triangles of each bin (not zero on a cubic grid:
+  the leakage that the paper's "discreteness weights" absorb; the ℓ = 2 mean
+  vanishes by symmetry), and P0, P2, P4 in bins of 0.01.
+
+```bash
+python bk_multipoles.py --selftest        # about 15 s; see below
+cd /pscratch/sd/j/jsull/qso_sbp/old_lrgs/ctest1
+TEST_ONLY=1 sbatch -q debug -t 00:15:00 slurm/perlmutter_bk_phases.sbatch   # self-test + ph000
+sbatch slurm/perlmutter_bk_phases.sbatch                                    # all 25 phases, row 4259
+```
+
+The job (one CPU node, about 15 minutes) runs the self-test, then ph000 alone,
+then the other phases eight at a time, then `--combine` (mean and box-to-box
+scatter, table and figure) and packs a small tar. It stops at the first step
+that fails, and a resubmission redoes only what is missing. `ROWS`, `PHASES`,
+`LOS` (x and y use the stored velocities), `SPACE=both` (adds the real-space
+B0) and `KMAX` are settings; see the header of the job script.
+
+Checks:
+
+- `--selftest`: the FFT sums against a direct sum over all closed triangles of
+  a small grid (to 1e-14); painted modes against exact Fourier sums over the
+  points; Poisson points (B0 = 1/n̄², B2 = 0, B4 = `lmean4`/n̄², and B − B_shot
+  = 0); the catalog reader; and, where PolyBin3D is installed,
+  `BSpec.Bk_ideal(discreteness_correction=False)` (agreement 8e-13).
+- On ph000 the job compares the redshift-space P(k, μ) of the same density
+  grid with the `P_true` column of that catalog's lrgs.py result. On a mock the
+  two agree to 0.1 % per bin.

@@ -1237,6 +1237,113 @@ or job-submission changes.
     on 0. `--los all` uses the stored `z_rsd` for z, as lrgs.py does, and
     `x + vx·(1+z)/(100E)` (0.011343 Mpc/h per km/s at z 0.5) for x and y.
 
+## Bispectrum multipoles: bk_multipoles.py (2026-12-07)
+
+- The request: B0, B2, B4 of row 4259 on all 25 phases, "following the binning
+  scheme" of Bakx, Ivanov, Philcox & Vlah, arXiv:2507.22110, with "whatever
+  estimator they have", a test first, and how to run the jobs.
+- What that paper uses (its data are the PT-challenge measurements of
+  arXiv:2110.10161 and 2302.04414):
+  - Estimator, eq. (3.4) of 2302.04414: (2l+1)/N_T times the sum over closed
+    triangles of V^2 d d d L_l(mu), with mu the line-of-sight angle of the
+    LARGEST side (k1 in 2507.22110, where k1 >= k2 >= k3; called k3 in
+    2302.04414). FFT form of Scoccimarro 2015.
+  - Bins of width 0.01 h/Mpc, [lo, hi), from kmin = 0.01. A triangle bin is kept
+    when its bin CENTRES close. Counts: 62 below 0.08 (the number quoted in
+    2302.04414), 357 below 0.15 (their range for B2, B4), 805 below 0.20 (B0).
+  - CIC + interlacing + window division. Shot noise subtracted from P, NOT from
+    B. "Discreteness weights" (discrete / continuous binned theory) go on the
+    theory side.
+- `bk_multipoles.py` is standalone (numpy; scipy and matplotlib if present;
+  Python 3.7+). It does not use PolyBin3D.
+  - It paints at Nmesh 512, copies the modes |n_i| <= 63 to a 192^3 grid
+    (> 3 x 63, so no aliased triple enters) and does the sums there.
+  - Stored: `tri` (bin indices, column 0 = k1), `kcen`, `keff`, `ntri`, `B0 B2
+    B4`, `B*_shot` (Poisson prediction from the measured power, with the same
+    triangle and Legendre weights), `lmean*`, `P0 P2 P4` in bins of 0.01 (shot
+    noise included), and P(k) / P(k, mu) in lrgs.py's k_f shells.
+  - Triangle rows are in PolyBin3D's order (smallest side outermost); the figure
+    of `--combine` sorts by k1.
+  - `lmean4` = 9 <L4(mu1)> over the triangles of a bin is NOT zero on a cubic
+    grid (-0.06 to +0.05 here), so the constant shot noise leaks into B4. The
+    l = 2 mean vanishes exactly by cubic symmetry.
+  - `--los x|y` builds the shift from vx, vy with the factor measured from
+    (z_rsd - z)/vz of the same catalog. `--space both` adds the real-space B0.
+  - Box: `box_size` of an HDF5 next to `catalogs/`, else 2000 with a note.
+- `slurm/perlmutter_bk_phases.sbatch` (job `bk_phases`, one CPU node, 1 h limit):
+  self-test, then the first phase alone with `--check-lrgs --check-fatal`, then
+  the rest NPAR = 8 at a time, then `--combine` and a tar. `TEST_ONLY=1` stops
+  after the first phase. It sources `_common.sh` and then activates `BK_ENV`
+  (abacus_envfix), like the phase HOD job.
+  - Results: `$OUTROOT/phNNN/bispectrum/bk_AbacusBase_c=0_ph=NNN_hod=R_z=0.5000_
+    Nmesh_512_los_z.{npz,txt,log}` and `_pk.txt`; mean in
+    `$OUTROOT/bispectrum/bkmean_...` (npz, txt, `_pk.txt`, png, pdf); tar
+    `bk_hodR_Nmesh_512_los_z.tar.gz` there. `SPACE=both` adds `_both` to names.
+  - Exit codes: 3 self-test failed, 4 first phase failed (also when it has no
+    catalog), 6 env cannot import numpy, 1 some later phase failed or had no
+    catalog (the others are still done, combined and packed).
+  - A phase whose `.npz` exists is not run again and its log is left alone, so
+    a log always belongs to the run that made the result. With `--check-fatal`
+    a mismatch writes NO result, so a resubmission measures and compares again.
+    (The first version wrote the result anyway; the next submission then took
+    it as done and went on to all phases. Found in the sandbox test.)
+  - The comparison uses the lrgs.py RSD result only for LOS z, and the
+    real-space one only when a real-space field is made (`SPACE=both|real`).
+    lrgs.py's RSD `P_true` IS the raw redshift-space galaxy power with shot
+    noise (checked on the uploaded ph000 row 4259 file: Kaiser-like mu
+    dependence at low k, 1/nbar at high k).
+  - Tested with bash on a fake tree of five full-size mocks plus a stand-in
+    conda function: test-only run, full run, resubmission, a killed task, a
+    missing catalog, a wrong lrgs.py file, `SPACE=both`, `LOS=x`, two rows,
+    Slurm-like variables with submission from `slurm/`, a broken env, no
+    matplotlib, no scipy, numpy 1.26 and 2.4. NOT run on Perlmutter.
+- Validation in the sandbox:
+  - FFT sums = direct sum over all closed triangles of a 20^3 grid, to 1e-14.
+  - **= PolyBin3D** (commit 556cd00) `BSpec(lmax=4).Bk_ideal(field,
+    discreteness_correction=False)` with `sightline='global'`: 8e-13 for all 43
+    bins and three multipoles. PolyBin3D's default (True) is another estimator:
+    it normalises with a Fisher matrix that mixes the multipoles.
+  - Painted modes = exact Fourier sums over the points to 1 % of the rms mode at
+    k_Nyq/4 (5 times worse without interlacing).
+  - Poisson points: bin-averaged B0 n^2 = 1.002 +- 0.008, B2 = 0.019 +- 0.010,
+    B4 = -0.039 +- 0.011 (expected `lmean4` = -0.027), B - B_shot = 0 for all.
+  - Lognormal mock in the catalog layout (1.27e6 galaxies, L = 2000): P0/P_real
+    1.25 and P2/P0 0.35-0.47 (Kaiser 1.28, 0.46); real-space Q =
+    (B0 - shot)/(P1P2 + 2 perm.) = 1.05 at k1 < 0.06, as a lognormal field
+    should give.
+  - `--check-lrgs` against a stand-in written the nbodykit way (CIC, no
+    interlacing, shot-noise compensation, float32, all modes): mean ratio
+    1.0002, largest deviation 9e-4 over 171 (k, mu) bins. The real lrgs.py
+    comparison has NOT been run; nbodykit may put modes that sit exactly on a
+    mu-bin edge in the other bin, so up to 10 % of the RSD bins may exceed the
+    2 % tolerance before the check fails (the mean must agree to 0.5 %).
+  - One box: 2 min and 7.8 GiB on 4 cores (most of it single-threaded numpy
+    products, so more threads will not help much).
+- **A self-test lesson.** The first Poisson check compared every triangle bin
+  with its own scatter over 24 samples. One bin came out at 6.2 sigma. Three
+  larger independent sets (96, 240, 48 samples) show no bias in that bin
+  (+0.05 +- 0.04), so it was chance, but a check like that is useless as a
+  gate. The self-test now averages over the bins (weights N_tri) and uses
+  fixed tolerances of at least 4.5 sigma.
+- **The PolyBin3D bug the user asked about** (found in their session "LRG
+  pipeline for fNL replication (DESI DR1 Paper 3)", repo
+  jmsullbot/desidr1-3-replicate, NOTES.md):
+  - It is in `PSpec._compute_fisher_fnl`: the l = 2 rows of the Fisher / window /
+    covariance matrices of the weighted, local-line-of-sight power spectrum put
+    the line of sight on the wrong weight leg ("line-of-sight leg bug").
+  - It needs a varying line of sight and two different weights. It is not in
+    `BSpec`, and not in anything a periodic box with a global line of sight and
+    no weights uses. That session found the `BSpec` l = 2 numerator equal to a
+    brute-force triangle sum to < 0.3 %.
+  - The user first named another session ("LSST-Y10 anisotropic fNL
+    forecast"); nothing about PolyBin3D is in that repo.
+- Sandbox notes:
+  - PolyBin3D builds in a venv with `numpy<2 scipy cython setuptools wheel
+    pyfftw tqdm`, then `pip install --no-build-isolation .` (AVX2 is there).
+    `PolyBin3D(boxsize, gridsize, ...)` crashes on an int gridsize: pass lists.
+  - There is no `time` binary (only the bash keyword), and 15 GB of RAM: two
+    full-size bispectrum runs at once do not fit.
+
 ## Running lrgs.py (field-level bias) over all HODs
 
 - `lrgs.py` (the user's transfer-function script, lives with their Hi-Fi_mocks
