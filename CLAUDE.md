@@ -1319,6 +1319,30 @@ or job-submission changes.
     2 % tolerance before the check fails (the mean must agree to 0.5 %).
   - One box: 2 min and 7.8 GiB on 4 cores (most of it single-threaded numpy
     products, so more threads will not help much).
+- **Results, row 4259, 25 phases (2026-12-07)**, uploaded as
+  `bk_hod4259_Nmesh_512_los_z.tar.gz` (105 files; the job ran as sent).
+  - All 25 boxes done; 55-84 s and 7.8 GiB per box on Perlmutter (8 at once).
+  - The comparison with the real lrgs.py `P_true` passed in every box: mean
+    ratio 0.99998-1.00003, largest single (k, mu) bin 0.2-2.3 % (one bin of
+    171 beyond 2 % in one box). So single bins do differ more than against the
+    stand-in (0.1 %), as expected from mu-edge modes; the tolerance held.
+  - nbar 1.5902e-4, scatter 0.066 % between boxes.
+  - B0 - shot: every one of the 805 bins is detected (median 68 sigma on the
+    25-box mean, 14 for one box). The Poisson shot noise is 23 % of the measured
+    B0 at k1 < 0.08 and 44 % (median) over all bins.
+  - B2 - shot: positive in all 357 bins with k1 < 0.15, median 7.8 sigma on the
+    mean (1.6 for one box); median B2/B0 = 0.33.
+  - B4 - shot: about 1 sigma per bin on the mean, 71 % of bins positive, median
+    B4/B0 = 0.04. A leave-one-out matched average over the bins gives 4.8 sigma
+    for k1 < 0.15 (16 to 0.20; B2 81, B0 317). Errors come from the scatter of
+    25 boxes, so each is itself uncertain by about 14 %.
+  - P2/P0 (shot noise taken off P0) is 0.440 +- 0.013 and 0.449 +- 0.012 at
+    k = 0.025 and 0.035; Kaiser with b1 = 2.037 (from the transfer functions)
+    and f = 0.759 gives 0.4515. It falls to 0.37 at k = 0.1 and 0.14 at 0.195.
+  - Shown to the user: the job's own figure (all 805 bins) and a scratch figure
+    of the equilateral bins, k^3 B_l(k, k, k). In the l = 0 panel the errors of
+    the mean are smaller than the symbols; the legend says so. No theory
+    comparison has been made.
 - **A self-test lesson.** The first Poisson check compared every triangle bin
   with its own scatter over 24 samples. One bin came out at 6.2 sigma. Three
   larger independent sets (96, 240, 48 samples) show no bias in that bin
